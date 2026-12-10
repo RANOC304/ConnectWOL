@@ -222,7 +222,7 @@ export async function start(options: { rebuild?: boolean; waitMs?: number } = {}
         }
         if (alive === 'other') throw new ToolFailure(`Another program answers on ${APP_URL.origin}.`, 'Set CONNECTWOL_URL to a free port.');
         if (!existsSync(NEXT_BIN)) {
-            throw new ToolFailure(`Dependencies are not installed in ${APP_DIR}.`, 'Run "npm ci" in that folder, then start again.');
+            throw new ToolFailure(`Dependencies are not installed in ${APP_DIR}.`, 'Run "npm ci --ignore-scripts" in that folder, then start again.');
         }
         await mkdir(RUNTIME_DIR, { recursive: true });
         // A process left over from an earlier run that no longer answers is cleared first.

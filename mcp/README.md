@@ -4,10 +4,10 @@ Lets Claude and Codex start the local ConnectWOL app and do what its UI does: ma
 
 ## Setup
 
-Needs Node.js 22+ and the app's dependencies.
+Needs Node.js 22+ and the app's dependencies. `--ignore-scripts` stops npm from compiling `better-sqlite3` (which needs C++ build tools); its bundled prebuilt module is used.
 
 ```powershell
-npm ci
+npm ci --ignore-scripts
 ```
 
 ```powershell
