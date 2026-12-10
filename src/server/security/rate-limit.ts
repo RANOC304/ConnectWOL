@@ -2,7 +2,7 @@
  * In-memory sliding-window rate limiter.
  *
  * ConnectWOL runs as a single Node.js process, so process memory is the right store: no extra
- * service, and counters reset on restart (acceptable for a self-hosted single-admin app).
+ * service, and counters reset on restart (acceptable for a self-hosted home tool).
  */
 export interface LimitResult {
   allowed: boolean;
@@ -28,42 +28,17 @@ export class RateLimiter {
     return list;
   }
 
-  private state(list: number[]): LimitResult {
+  /** Records an attempt if the key is under the limit. */
+  take(key: string): LimitResult {
+    const list = this.recent(key);
     if (list.length >= this.limit) {
       const oldest = list[0] ?? this.now();
       return { allowed: false, remaining: 0, retryAfterSec: Math.max(1, Math.ceil((oldest + this.windowMs - this.now()) / 1000)) };
     }
-    return { allowed: true, remaining: this.limit - list.length, retryAfterSec: 0 };
-  }
-
-  /** Looks at the current state without recording an attempt. */
-  peek(key: string): LimitResult {
-    return this.state(this.recent(key));
-  }
-
-  /** Records an attempt if the key is under the limit. */
-  take(key: string): LimitResult {
-    const list = this.recent(key);
-    const result = this.state(list);
-    if (result.allowed) {
-      list.push(this.now());
-      this.hits.set(key, list);
-      this.sweep();
-      return { ...result, remaining: result.remaining - 1 };
-    }
-    return result;
-  }
-
-  /** Records an attempt unconditionally (used for failed logins). */
-  record(key: string): void {
-    const list = this.recent(key);
     list.push(this.now());
     this.hits.set(key, list);
     this.sweep();
-  }
-
-  reset(key: string): void {
-    this.hits.delete(key);
+    return { allowed: true, remaining: this.limit - list.length, retryAfterSec: 0 };
   }
 
   clear(): void {

@@ -6,7 +6,7 @@ Plan, data model and API: see [docs/PLAN.md](docs/PLAN.md).
 
 ## Stage 0 – Scaffold
 - [x] package.json, tsconfig (strict + noUncheckedIndexedAccess), next.config (standalone, CSP/security headers), eslint, vitest, .gitignore, .env.example
-- [x] Library APIs checked against installed versions (Next 16.3.8 docs in node_modules, Drizzle 0.45 typings, better-sqlite3 13, @node-rs/argon2 2.2, zod 4.6)
+- [x] Library APIs checked against installed versions (Next 16.3.8 docs in node_modules, Drizzle 0.45 typings, better-sqlite3 13, zod 4.6)
 - [x] TypeScript pinned to 5.9 and ESLint to 9 (typescript-eslint / eslint-config-next do not yet support TS 7 / ESLint 10)
 
 ## Stage 1 – Wake engine
@@ -16,18 +16,17 @@ Plan, data model and API: see [docs/PLAN.md](docs/PLAN.md).
 - [x] UDP sender with repeats, tested against real loopback sockets
 - [x] TCP status probe (connected / refused / timeout / DNS failure)
 
-## Stage 2 – Database & auth
+## Stage 2 – Database & request safety
 - [x] Drizzle schema + generated migration (`drizzle/0000_init.sql`), lazy open + auto-migrate
-- [x] Argon2id, hashed session tokens, cookies, CSRF + same-origin checks, in-memory rate limiter
+- [x] Same-origin check, client identity, in-memory rate limiter. **No accounts**: the login/users/sessions system was built first and then removed on request (migration `0001_remove_accounts`)
 
 ## Stage 3 – API
-- [x] Route wrapper (origin → session → CSRF → rate limit → zod → uniform errors)
-- [x] Auth, devices (CRUD, duplicate, reorder), wake (single / group / ids), status, history, settings, import/export, health
-- [x] Integration tests for every protected route (401 anonymous, 403 no/bad CSRF, 403 cross-site)
+- [x] Route wrapper (same-origin → rate limit → zod → uniform errors)
+- [x] Devices (CRUD, duplicate, reorder), wake (single / group / ids), status, history, settings, import/export, health
+- [x] Integration tests: every state-changing route rejects cross-site requests; DB has no account tables
 
 ## Stage 4 – Device UI
 - [x] Design tokens (light/dark), base + component CSS, responsive shell (bottom tabs ↔ sidebar), logo, icon set
-- [x] Login + first-run setup
 - [x] Device list: search, group chips, wake-all-in-group, wake animation, honest result messages, live status polling after a wake
 - [x] Add / edit (live MAC feedback) / duplicate / delete / reorder; empty state and guide banner
 - [x] Checked in a real browser: setup → add device → wake (listener received 3 × 106-byte packets) → status badge; mobile + light + dark
@@ -38,7 +37,7 @@ Plan, data model and API: see [docs/PLAN.md](docs/PLAN.md).
 - [x] Troubleshooting section; guide index with remembered progress; any step reopenable
 
 ## Stage 6 – Settings & backup
-- [x] Theme (system/light/dark), default port, repeat count, password change, sign out
+- [x] Theme (system/light/dark), default port, repeat count
 - [x] Import / export UI (append or replace, all-or-nothing)
 - [x] History page, About + privacy statement
 
@@ -53,7 +52,9 @@ Plan, data model and API: see [docs/PLAN.md](docs/PLAN.md).
 ## Verification log (latest run)
 - `npm run typecheck`: clean
 - `npm run lint`: clean
-- `npm test`: 385 tests across 14 files, all passing
-- `next build --webpack`: succeeds (Turbopack is blocked on this machine by an Application Control policy that stops the native SWC binary loading)
+- `npm test`: 322 tests across 13 files, all passing
+- `npm run build` / `npm run dev` use webpack (Turbopack is blocked on this machine by an Application Control policy that stops the native SWC binary loading); `dev:turbo` / `build:turbo` are the opt-in alternatives
+- `npm run dev` verified on port 3000: health 200, pages render, no files created outside `.next`
 - Contrast: every text/UI colour pair in both themes meets WCAG AA (enforced by `tests/unit/contrast.test.ts`)
 - Not verifiable here: waking real hardware, Docker image build, multi-NIC/VLAN behaviour, PWA install. Covered by the manual checklist in the README.
+- Device form: mode ("Same network" / "Another network") is chosen first, warns when an internet address is used in Same-network mode (and a LAN address in Another-network mode); wake cards say where the packet went. Verified on a real adapter that the engine emits correct broadcasts (dummy MAC).

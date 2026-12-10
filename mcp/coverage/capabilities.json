@@ -1,0 +1,555 @@
+{
+  "schema": 1,
+  "app": {
+    "name": "ConnectWOL",
+    "kind": "web",
+    "notes": ""
+  },
+  "created": "2026-12-10",
+  "sources": [
+    "merge:candidates.json",
+    "routes",
+    "ui-pages"
+  ],
+  "utility_tools": [],
+  "capabilities": [
+    {
+      "id": "app.status",
+      "area": "app",
+      "title": "Check whether the app is running",
+      "found_in": [
+        "health:/api/health"
+      ],
+      "surface": "source",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_app_status"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_app_status ok in 513 ms; connectwol_app_status ok in 454 ms"
+    },
+    {
+      "id": "app.start",
+      "area": "app",
+      "title": "Start the app (build when needed)",
+      "found_in": [
+        "package.json:build,start"
+      ],
+      "surface": "cli",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_app_start"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_app_start ok in 472 ms"
+    },
+    {
+      "id": "app.stop",
+      "area": "app",
+      "title": "Stop the app",
+      "found_in": [
+        "package.json:start"
+      ],
+      "surface": "cli",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_app_stop"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_app_stop ok in 626 ms"
+    },
+    {
+      "id": "devices.list",
+      "area": "devices",
+      "title": "List computers",
+      "found_in": [
+        "GET /api/devices"
+      ],
+      "surface": "api",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_list"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_list ok in 11 ms"
+    },
+    {
+      "id": "devices.get",
+      "area": "devices",
+      "title": "Show one computer",
+      "found_in": [
+        "GET /api/devices/{id}"
+      ],
+      "surface": "api",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_get"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_get ok in 13 ms"
+    },
+    {
+      "id": "devices.search",
+      "area": "devices",
+      "title": "Search computers by text",
+      "found_in": [
+        "ui:devices search box"
+      ],
+      "surface": "source",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_list"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_list ok in 6 ms"
+    },
+    {
+      "id": "devices.filter_group",
+      "area": "devices",
+      "title": "Filter computers by group",
+      "found_in": [
+        "ui:devices group chips"
+      ],
+      "surface": "source",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_list"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_list ok in 13 ms"
+    },
+    {
+      "id": "devices.list_groups",
+      "area": "devices",
+      "title": "List groups",
+      "found_in": [
+        "ui:devices group chips"
+      ],
+      "surface": "source",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_list"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_list ok in 13 ms"
+    },
+    {
+      "id": "devices.create",
+      "area": "devices",
+      "title": "Add a computer",
+      "found_in": [
+        "POST /api/devices"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_add"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_add ok in 17 ms; connectwol_devices_add ok in 20 ms"
+    },
+    {
+      "id": "devices.update",
+      "area": "devices",
+      "title": "Edit a computer",
+      "found_in": [
+        "PATCH /api/devices/{id}"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_update"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_update ok in 26 ms"
+    },
+    {
+      "id": "devices.delete",
+      "area": "devices",
+      "title": "Delete a computer",
+      "found_in": [
+        "DELETE /api/devices/{id}"
+      ],
+      "surface": "api",
+      "risk": "destructive",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_delete"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_delete ok in 59 ms"
+    },
+    {
+      "id": "devices.duplicate",
+      "area": "devices",
+      "title": "Duplicate a computer",
+      "found_in": [
+        "POST /api/devices/{id}/duplicate"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_duplicate"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_duplicate ok in 17 ms"
+    },
+    {
+      "id": "devices.reorder",
+      "area": "devices",
+      "title": "Reorder computers",
+      "found_in": [
+        "POST /api/devices/reorder"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_reorder"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_reorder ok in 33 ms"
+    },
+    {
+      "id": "devices.export",
+      "area": "devices",
+      "title": "Export a JSON backup",
+      "found_in": [
+        "GET /api/devices/export"
+      ],
+      "surface": "api",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_export"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_export ok in 21 ms; connectwol_devices_export ok in 20 ms"
+    },
+    {
+      "id": "devices.import_append",
+      "area": "devices",
+      "title": "Import, adding to the list",
+      "found_in": [
+        "POST /api/devices/import"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_import"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_import ok in 11 ms"
+    },
+    {
+      "id": "devices.import_replace",
+      "area": "devices",
+      "title": "Import, replacing the list",
+      "found_in": [
+        "POST /api/devices/import"
+      ],
+      "surface": "api",
+      "risk": "destructive",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_replace_all"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_replace_all ok in 29 ms"
+    },
+    {
+      "id": "wake.device",
+      "area": "wake",
+      "title": "Wake one computer",
+      "found_in": [
+        "POST /api/devices/{id}/wake"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_wake"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_wake ok in 291 ms"
+    },
+    {
+      "id": "wake.selection",
+      "area": "wake",
+      "title": "Wake several computers",
+      "found_in": [
+        "POST /api/wake"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_wake"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_wake ok in 309 ms"
+    },
+    {
+      "id": "wake.group",
+      "area": "wake",
+      "title": "Wake a group",
+      "found_in": [
+        "POST /api/wake"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_wake"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_wake ok in 270 ms"
+    },
+    {
+      "id": "status.check",
+      "area": "status",
+      "title": "Check which computers are online",
+      "found_in": [
+        "POST /api/devices/status"
+      ],
+      "surface": "api",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_devices_check_online"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_devices_check_online ok in 24 ms; connectwol_devices_check_online ok in 33 ms"
+    },
+    {
+      "id": "history.list",
+      "area": "history",
+      "title": "Read the wake history",
+      "found_in": [
+        "GET /api/history"
+      ],
+      "surface": "api",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_history_list"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_history_list ok in 8 ms; connectwol_history_list ok in 17 ms"
+    },
+    {
+      "id": "history.clear",
+      "area": "history",
+      "title": "Clear the wake history",
+      "found_in": [
+        "DELETE /api/history"
+      ],
+      "surface": "api",
+      "risk": "destructive",
+      "status": "verified",
+      "tools": [
+        "connectwol_history_clear"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_history_clear ok in 29 ms"
+    },
+    {
+      "id": "settings.get",
+      "area": "settings",
+      "title": "Read settings",
+      "found_in": [
+        "GET /api/settings"
+      ],
+      "surface": "api",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_settings_get"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_settings_get ok in 20 ms; connectwol_settings_get ok in 8 ms"
+    },
+    {
+      "id": "settings.default_port",
+      "area": "settings",
+      "title": "Change the default port",
+      "found_in": [
+        "PUT /api/settings"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_settings_update"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_settings_update ok in 8 ms"
+    },
+    {
+      "id": "settings.repeat_count",
+      "area": "settings",
+      "title": "Change the packet repeat count",
+      "found_in": [
+        "PUT /api/settings"
+      ],
+      "surface": "api",
+      "risk": "write",
+      "status": "verified",
+      "tools": [
+        "connectwol_settings_update"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_settings_update ok in 6 ms"
+    },
+    {
+      "id": "guide.index",
+      "area": "guide",
+      "title": "List the setup guide steps",
+      "found_in": [
+        "page:/guide"
+      ],
+      "surface": "ui",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_guide_read"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_guide_read ok in 7 ms"
+    },
+    {
+      "id": "guide.step",
+      "area": "guide",
+      "title": "Read one guide step",
+      "found_in": [
+        "page:/guide/{step}"
+      ],
+      "surface": "ui",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_guide_read"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_guide_read ok in 22 ms"
+    },
+    {
+      "id": "guide.troubleshooting",
+      "area": "guide",
+      "title": "Read troubleshooting",
+      "found_in": [
+        "page:/guide/troubleshooting"
+      ],
+      "surface": "ui",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_guide_read"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_guide_read ok in 11 ms"
+    },
+    {
+      "id": "about.read",
+      "area": "about",
+      "title": "Read the about and privacy page",
+      "found_in": [
+        "page:/about"
+      ],
+      "surface": "ui",
+      "risk": "read",
+      "status": "verified",
+      "tools": [
+        "connectwol_guide_read"
+      ],
+      "via": "dedicated",
+      "reason": "",
+      "evidence": "smoke 2026-12-10: connectwol_guide_read ok in 17 ms"
+    },
+    {
+      "id": "ui.theme",
+      "area": "ui",
+      "title": "Light or dark theme",
+      "found_in": [
+        "ui:settings theme card"
+      ],
+      "surface": "ui",
+      "risk": "write",
+      "status": "excluded",
+      "tools": [],
+      "via": "dedicated",
+      "reason": "Stored per browser (localStorage): no effect outside the person's own browser",
+      "evidence": ""
+    },
+    {
+      "id": "ui.install_pwa",
+      "area": "ui",
+      "title": "Install on the home screen",
+      "found_in": [
+        "ui:settings install hint"
+      ],
+      "surface": "ui",
+      "risk": "write",
+      "status": "excluded",
+      "tools": [],
+      "via": "dedicated",
+      "reason": "Done by a person in the phone browser",
+      "evidence": ""
+    },
+    {
+      "id": "ui.guide_progress",
+      "area": "ui",
+      "title": "Mark guide steps done",
+      "found_in": [
+        "ui:guide checkboxes"
+      ],
+      "surface": "ui",
+      "risk": "write",
+      "status": "excluded",
+      "tools": [],
+      "via": "dedicated",
+      "reason": "Stored per browser (localStorage)",
+      "evidence": ""
+    }
+  ]
+}

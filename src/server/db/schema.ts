@@ -3,30 +3,6 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 /** Timestamps are stored as epoch milliseconds. */
 const now = () => Date.now();
 
-export const users = sqliteTable('users', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  username: text('username').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
-  createdAt: integer('created_at').notNull().$defaultFn(now),
-});
-
-export const sessions = sqliteTable(
-  'sessions',
-  {
-    /** SHA-256 of the cookie token: a database leak does not leak usable sessions. */
-    id: text('id').primaryKey(),
-    userId: integer('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    csrfToken: text('csrf_token').notNull(),
-    createdAt: integer('created_at').notNull().$defaultFn(now),
-    lastSeenAt: integer('last_seen_at').notNull().$defaultFn(now),
-    expiresAt: integer('expires_at').notNull(),
-    userAgent: text('user_agent'),
-  },
-  (t) => [index('sessions_user_idx').on(t.userId), index('sessions_expires_idx').on(t.expiresAt)],
-);
-
 export const devices = sqliteTable(
   'devices',
   {
@@ -81,8 +57,6 @@ export const settings = sqliteTable('settings', {
   value: text('value').notNull(),
 });
 
-export type UserRow = typeof users.$inferSelect;
-export type SessionRow = typeof sessions.$inferSelect;
 export type DeviceRow = typeof devices.$inferSelect;
 export type NewDeviceRow = typeof devices.$inferInsert;
 export type WakeLogRow = typeof wakeLog.$inferSelect;

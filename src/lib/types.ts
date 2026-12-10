@@ -60,13 +60,6 @@ export interface SettingsDto {
   repeatCount: number;
 }
 
-export interface SessionDto {
-  setupRequired: boolean;
-  authenticated: boolean;
-  username?: string;
-  csrfToken?: string;
-}
-
 export interface ApiErrorBody {
   error: { code: string; message: string; fields?: Record<string, string> };
 }

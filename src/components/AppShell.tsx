@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { APP_NAME } from '@/lib/brand';
-import { useApp } from './AppProvider';
 import { Icon, type UiIconName } from './Icons';
 import { Logo } from './Logo';
 
@@ -17,7 +16,6 @@ const ITEMS: Array<{ href: string; label: string; icon: UiIconName }> = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { username } = useApp();
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href) || (href === '/settings' && pathname === '/about'));
 
   return (
@@ -41,8 +39,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </ul>
         <div className="nav__foot">
-          <strong>{username}</strong>
-          Signed in on this server
+          <strong>Self-hosted</strong>
+          Runs on your own network
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>

@@ -15,8 +15,6 @@ export type WakeModeValue = (typeof WAKE_MODES)[number];
 export const LIMITS = {
   nameMax: 60,
   groupMax: 40,
-  passwordMin: 10,
-  passwordMax: 128,
   repeatMin: 1,
   repeatMax: 10,
   importMax: 5000,
@@ -157,34 +155,6 @@ export const settingsPatchSchema = z
       .max(LIMITS.repeatMax, `Repeat count must be between ${LIMITS.repeatMin} and ${LIMITS.repeatMax}.`),
   })
   .partial();
-
-/* ---------- auth ---------- */
-
-export const usernameField = z
-  .string({ error: 'Username is required.' })
-  .trim()
-  .regex(/^[A-Za-z0-9._-]{3,32}$/, 'Username must be 3-32 characters: letters, digits, dot, dash or underscore.');
-
-export const newPasswordField = z
-  .string({ error: 'Password is required.' })
-  .min(LIMITS.passwordMin, `Use at least ${LIMITS.passwordMin} characters.`)
-  .max(LIMITS.passwordMax, `Use at most ${LIMITS.passwordMax} characters.`);
-
-export const setupSchema = z.object({
-  username: usernameField,
-  password: newPasswordField,
-  setupToken: z.string().max(256).optional(),
-});
-
-export const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Username is required.').max(64),
-  password: z.string().min(1, 'Password is required.').max(LIMITS.passwordMax),
-});
-
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Enter your current password.').max(LIMITS.passwordMax),
-  newPassword: newPasswordField,
-});
 
 /** Flattens a zod error into `{ field: firstMessage }` for form display. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

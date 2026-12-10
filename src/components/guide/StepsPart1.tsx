@@ -227,6 +227,38 @@ export function Step3() {
                   In a command prompt, <code>powercfg /devicequery wake_armed</code> lists devices allowed to wake the PC. Your Ethernet adapter should be in the list.
                 </Callout>
                 <CodeBlock label="Command Prompt" code={'powercfg /devicequery wake_armed\npowercfg /devicequery wake_programmable'} />
+                <h3>Check everything in one go</h3>
+                <p>
+                  Paste this into PowerShell <strong>on the computer you want to wake</strong>. It only reads settings and changes nothing. Look at the wired adapter: <code>WakeOnMagicPacket</code> should be <code>Enabled</code>, and Fast Startup should be <code>0</code>.
+                </p>
+                <CodeBlock
+                  label="PowerShell on the computer to wake (read-only)"
+                  code={String.raw`Get-NetAdapter -Physical | ForEach-Object {
+  $pm = Get-NetAdapterPowerManagement -Name $_.Name -ErrorAction SilentlyContinue
+  [pscustomobject]@{
+    Adapter           = $_.Name
+    Type              = $_.PhysicalMediaType
+    Status            = $_.Status
+    MAC               = $_.MacAddress
+    WakeOnMagicPacket = $pm.WakeOnMagicPacket
+    WakeOnPattern     = $pm.WakeOnPattern
+    OsMayTurnItOff    = $pm.AllowComputerToTurnOffDevice
+  }
+} | Format-List
+'Fast Startup (1 = on, breaks waking from shutdown): ' + (Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled)
+'Devices allowed to wake this PC:'
+powercfg /devicequery wake_armed`}
+                />
+                <p>If the check shows magic-packet waking disabled or Fast Startup on, this fixes both (run PowerShell as Administrator, and use your wired adapter’s name from the check above):</p>
+                <CodeBlock
+                  label="PowerShell as Administrator, on the computer to wake"
+                  code={String.raw`$nic = 'Ethernet'
+Set-NetAdapterPowerManagement -Name $nic -WakeOnMagicPacket Enabled -NoRestart
+powercfg /h off`}
+                />
+                <p>
+                  The firmware (BIOS/UEFI) switch from step 2 cannot be read or changed from Windows, so check that one by hand too.
+                </p>
               </>
             ),
           },

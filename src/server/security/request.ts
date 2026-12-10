@@ -1,11 +1,10 @@
-import { timingSafeEqual } from 'node:crypto';
 import { getConfig } from '../config';
 
 /**
  * Best available client identity for rate limiting.
  *
  * Next.js route handlers do not expose the socket address, so without a reverse proxy every client
- * shares the key "direct" (fine for a single-admin home server: the limit is simply global). With
+ * shares the key "direct" (fine for a home server: the limit is simply global). With
  * TRUST_PROXY=true the right-most X-Forwarded-For entry is used - the one appended by *your* proxy,
  * which a client cannot forge.
  */
@@ -19,29 +18,16 @@ export function clientIp(req: Request): string {
   return req.headers.get('x-real-ip')?.trim().slice(0, 64) || 'direct';
 }
 
-export function isSecureRequest(req: Request): boolean {
-  const { cookieSecure, trustProxy } = getConfig();
-  if (cookieSecure !== 'auto') return cookieSecure;
-  if (trustProxy) {
-    const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-    if (proto) return proto === 'https';
-  }
-  try {
-    return new URL(req.url).protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 export type OriginCheck = { ok: true } | { ok: false; message: string };
 
 /**
  * Same-origin enforcement for state-changing requests.
  *
- * Modern browsers always send `Sec-Fetch-Site`, which cannot be forged by page scripts, so it is
- * the primary signal. For older clients the `Origin` header is compared with the host. Requests
- * with neither header (curl, scripts) are allowed here and still need the CSRF token to act as an
- * authenticated user.
+ * ConnectWOL has no login, so this is what stops *another website* in your browser from sending
+ * requests to it (cross-site request forgery). Modern browsers always send `Sec-Fetch-Site`, which
+ * page scripts cannot forge, so it is the primary signal. For older clients the `Origin` header is
+ * compared with the host. Requests with neither header (curl, scripts) are allowed: they are not
+ * a browser acting on behalf of a web page.
  */
 export function checkSameOrigin(req: Request): OriginCheck {
   const { allowedOrigins, trustProxy } = getConfig();
@@ -71,12 +57,4 @@ export function checkSameOrigin(req: Request): OriginCheck {
     ok: false,
     message: `Origin ${origin} does not match host ${host}. Behind a reverse proxy set TRUST_PROXY=true or add the origin to ALLOWED_ORIGINS.`,
   };
-}
-
-/** Constant-time comparison of the CSRF header against the session's token. */
-export function csrfTokenMatches(provided: string | null, expected: string): boolean {
-  if (!provided) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
 }

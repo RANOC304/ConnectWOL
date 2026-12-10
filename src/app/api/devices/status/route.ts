@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  * Without `ids`, every device that has a status port is checked. Devices without one are omitted.
  */
 export const POST = defineRoute(
-  { limit: { name: 'status', limit: 120, windowMs: 60_000, by: 'session' } },
+  { limit: { name: 'status', limit: 120, windowMs: 60_000 } },
   async ({ json }) => {
     const { ids } = await json(statusRequestSchema);
     const rows = ids ? deviceRowsByIds(ids) : listDeviceRows();

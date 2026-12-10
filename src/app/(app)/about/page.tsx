@@ -24,14 +24,13 @@ export default function AboutPage() {
           <h2 id="privacy-h">Privacy statement</h2>
           <p className="lead">In plain language.</p>
           <p>
-            <strong>{APP_NAME} has no accounts with any company, no analytics, no tracking, no ads and no cloud service.</strong> It runs on a computer you control and everything it knows stays there.
+            <strong>{APP_NAME} has no accounts, no analytics, no tracking, no ads and no cloud service.</strong> It runs on a computer you control and everything it knows stays there.
           </p>
           <h3>What is stored on your server</h3>
           <ul>
-            <li>Your administrator username and a salted Argon2id hash of your password (never the password itself).</li>
             <li>The computers you add: name, MAC address, address, port and, if you enter them, a SecureOn password, icon, colour and group.</li>
             <li>A log of wake attempts (time, computer, result), which you can clear at any time.</li>
-            <li>Your settings and the session records that keep you signed in (stored as hashes).</li>
+            <li>Your settings: the default port and how many times each packet is sent.</li>
           </ul>
           <p>All of it lives in one SQLite file in the server&apos;s data folder. Delete that folder and everything is gone.</p>
           <h3>What leaves your server</h3>
@@ -42,13 +41,20 @@ export default function AboutPage() {
           <p>Nothing else. {APP_NAME} loads no third-party scripts, fonts, images or trackers; its security policy forbids it, and the browser would block them.</p>
           <h3>In your browser</h3>
           <ul>
-            <li>One HTTP-only session cookie that keeps you signed in.</li>
-            <li>Your theme choice and a couple of dismissed-hint flags in local storage.</li>
+            <li>No cookies. Your theme choice and a couple of dismissed-hint flags are kept in local storage.</li>
             <li>A service worker that caches the app&apos;s own files so it opens quickly. It never caches your data.</li>
           </ul>
           <h3>Your control</h3>
           <p>
             Export your computers as JSON from <Link href="/settings">Settings</Link>, delete any computer, clear the history, or remove the data folder to erase everything.
+          </p>
+        </section>
+
+        <section className="card prose" aria-labelledby="access-h">
+          <h2 id="access-h">Who can use it</h2>
+          <p>
+            <strong>{APP_NAME} has no login.</strong> Anyone who can open its address can wake your computers. That is fine on a home network, or when you reach it through a VPN, but do not publish it on the open internet. If you must
+            put it behind a public address, add authentication in the reverse proxy in front of it (the <Link href="/guide/7">remote-access step</Link> shows how).
           </p>
         </section>
 

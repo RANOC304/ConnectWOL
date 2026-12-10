@@ -1,0 +1,28 @@
+{
+  "name": "connectwol-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server that starts and controls the local ConnectWOL app",
+  "type": "module",
+  "bin": {
+    "connectwol-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "list": "node dist/index.js --list"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.0"
+  }
+}

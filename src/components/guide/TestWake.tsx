@@ -149,6 +149,12 @@ export function TestWake() {
             </span>
           </div>
         )}
+        {result?.notes.map((note) => (
+          <div key={note} className="alert alert--warn">
+            <Icon name="alert" />
+            <span>{note}</span>
+          </div>
+        ))}
         {result?.result === 'failed' && (
           <div className="alert alert--error">
             <Icon name="alert" />

@@ -5,15 +5,11 @@ import * as statusRoute from '@/app/api/devices/status/route';
 import * as historyRoute from '@/app/api/history/route';
 import * as settingsRoute from '@/app/api/settings/route';
 import * as wakeRoute from '@/app/api/wake/route';
-import { call, resetApp, signedInClient, tcpListener, udpListener, type Client } from '../helpers';
+import { call, resetApp, tcpListener, udpListener } from '../helpers';
 
-let client: Client;
 const closers: Array<() => Promise<void>> = [];
 
-beforeEach(async () => {
-  resetApp();
-  client = await signedInClient();
-});
+beforeEach(() => resetApp());
 afterEach(async () => {
   await Promise.all(closers.splice(0).map((close) => close()));
 });
@@ -25,18 +21,18 @@ async function listener() {
 }
 
 const setRepeat = (repeatCount: number) =>
-  call(settingsRoute.PUT, { method: 'PUT', path: '/api/settings', body: { repeatCount }, client });
+  call(settingsRoute.PUT, { method: 'PUT', path: '/api/settings', body: { repeatCount } });
 
 const addDevice = async (body: Record<string, unknown>) => {
-  const res = await call(devicesRoute.POST, { method: 'POST', path: '/api/devices', body, client });
+  const res = await call(devicesRoute.POST, { method: 'POST', path: '/api/devices', body });
   expect(res.status).toBe(201);
   return res.body.device as { id: number; mac: string };
 };
 
 const wakeOne = (id: number) =>
-  call(deviceWake.POST, { method: 'POST', path: `/api/devices/${id}/wake`, params: { id: String(id) }, client });
-const wakeMany = (body: unknown) => call(wakeRoute.POST, { method: 'POST', path: '/api/wake', body, client });
-const history = (query = '') => call(historyRoute.GET, { path: `/api/history${query}`, client });
+  call(deviceWake.POST, { method: 'POST', path: `/api/devices/${id}/wake`, params: { id: String(id) } });
+const wakeMany = (body: unknown) => call(wakeRoute.POST, { method: 'POST', path: '/api/wake', body });
+const history = (query = '') => call(historyRoute.GET, { path: `/api/history${query}` });
 
 /** A device the test can observe: remote mode = unicast to the loopback listener. */
 const observable = (l: { port: number }, extra: Record<string, unknown> = {}) => ({
@@ -131,7 +127,7 @@ describe('waking one device', () => {
     expect((await wakeOne('abc' as unknown as number)).status).toBe(404);
   });
 
-  it('rate limits waking per session', async () => {
+  it('rate limits waking', async () => {
     const udp = await listener();
     await setRepeat(1);
     const { id } = await addDevice(observable(udp));
@@ -205,7 +201,7 @@ describe('waking many devices', () => {
 });
 
 describe('status check (best effort)', () => {
-  const probe = (body: unknown = {}) => call(statusRoute.POST, { method: 'POST', path: '/api/devices/status', body, client });
+  const probe = (body: unknown = {}) => call(statusRoute.POST, { method: 'POST', path: '/api/devices/status', body });
 
   it('reports online for a reachable port and omits devices without a status port', async () => {
     const tcp = await tcpListener();
@@ -256,7 +252,6 @@ describe('history', () => {
       method: 'DELETE',
       path: `/api/devices/${a.id}`,
       params: { id: String(a.id) },
-      client,
     });
 
     const page1 = await history('?limit=2&offset=0');
@@ -267,7 +262,7 @@ describe('history', () => {
     expect(page3.body.items).toHaveLength(1);
     expect(new Set([...page1.body.items, ...page3.body.items].map((i: any) => i.id)).size).toBe(3);
 
-    const cleared = await call(historyRoute.DELETE, { method: 'DELETE', path: '/api/history', client });
+    const cleared = await call(historyRoute.DELETE, { method: 'DELETE', path: '/api/history' });
     expect(cleared.body).toEqual({ cleared: 5 });
     expect((await history()).body).toEqual({ items: [], total: 0 });
   });

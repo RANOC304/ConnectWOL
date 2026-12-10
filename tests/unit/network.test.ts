@@ -112,6 +112,24 @@ describe('planWake – local mode', () => {
     expect(v6.attempts.map((a) => a.to)).toEqual(['192.168.1.255', '255.255.255.255']);
   });
 
+  it('explains when a "Same network" device was given a public internet address', async () => {
+    const plan = await planWake({ mode: 'local', target: '88.172.71.242', port: 17009 }, deps([lan]));
+    // it still broadcasts locally (that is what "Same network" means)...
+    expect(plan.attempts.map((a) => a.to)).toEqual(['192.168.1.255', '255.255.255.255']);
+    expect(plan.attempts.every((a) => a.family === 4)).toBe(true);
+    // ...but says clearly that nothing was sent to the public address
+    expect(plan.notes).toHaveLength(1);
+    expect(plan.notes[0]).toMatch(/public internet address/);
+    expect(plan.notes[0]).toMatch(/Another network/);
+    expect(plan.notes[0]).toContain('88.172.71.242');
+  });
+
+  it('does not mention "public" for a private address that merely is not on an attached network', async () => {
+    const plan = await planWake({ mode: 'local', target: '172.20.0.9', port: 9 }, deps([lan]));
+    expect(plan.notes[0]).toMatch(/not on a network this host is attached to/);
+    expect(plan.notes[0]).not.toMatch(/public/);
+  });
+
   it('honours an explicit broadcast address', async () => {
     const plan = await planWake({ mode: 'local', target: '192.168.1.50', port: 7, broadcast: '192.168.1.255' }, deps([lan]));
     expect(plan.port).toBe(7);

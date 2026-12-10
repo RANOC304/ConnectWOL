@@ -24,20 +24,30 @@ interface Props {
   openAddOnLoad?: boolean;
 }
 
+/** Where the packets went, in words: the first thing to check when a computer does not wake. */
+function whereSent(device: DeviceDto, result: WakeResultDto): string {
+  if (device.wakeMode === 'remote') return `to ${result.destinations[0] ?? device.target} over the internet`;
+  return `as a broadcast on your local network (${result.destinations.join(', ')})`;
+}
+
 function describeWake(device: DeviceDto, result: WakeResultDto, wasAnswering: boolean): WakeStatus {
-  if (result.result === 'failed') return { phase: 'failed', tone: 'error', message: `Could not send: ${result.detail}` };
+  const notes = result.notes.length > 0 ? ` ${result.notes.join(' ')}` : '';
+  if (result.result === 'failed') return { phase: 'failed', tone: 'error', message: `Could not send: ${result.detail}${notes}` };
   if (result.result === 'partial') {
-    return { phase: 'partial', tone: 'info', message: `Sent to some destinations only. ${result.detail}` };
+    return { phase: 'partial', tone: 'info', message: `Sent to some destinations only. ${result.detail}${notes}` };
   }
-  const sent = `Magic packet sent ×${result.repeat}.`;
-  if (wasAnswering) return { phase: 'sent', tone: 'info', message: `${sent} The computer was already answering on port ${device.statusPort}, so it was probably awake.` };
+  const sent = `Magic packet sent ×${result.repeat} ${whereSent(device, result)}.`;
+  const forwardNote = device.wakeMode === 'remote' ? ' It only wakes the computer if your router forwards that UDP port to it.' : '';
+  if (wasAnswering) {
+    return { phase: 'sent', tone: 'info', message: `${sent} The computer was already answering on port ${device.statusPort}, so it was probably awake.${notes}` };
+  }
   return {
     phase: 'sent',
-    tone: 'info',
+    tone: notes ? 'error' : 'info',
     message:
-      device.statusPort !== null
-        ? `${sent} Waiting for it to answer on port ${device.statusPort}…`
-        : `${sent} ConnectWOL can't tell if the computer woke up. Add a status port to see when it does.`,
+      (device.statusPort !== null
+        ? `${sent}${forwardNote} Waiting for it to answer on port ${device.statusPort}…`
+        : `${sent}${forwardNote} ConnectWOL can't tell if the computer woke up. Add a status port to see when it does.`) + notes,
   };
 }
 

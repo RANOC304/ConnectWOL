@@ -4,18 +4,14 @@ import * as deviceRoute from '@/app/api/devices/[id]/route';
 import * as exportRoute from '@/app/api/devices/export/route';
 import * as importRoute from '@/app/api/devices/import/route';
 import * as settingsRoute from '@/app/api/settings/route';
-import { call, resetApp, signedInClient, type Client } from '../helpers';
+import { call, resetApp } from '../helpers';
 
-let client: Client;
-beforeEach(async () => {
-  resetApp();
-  client = await signedInClient();
-});
+beforeEach(() => resetApp());
 
-const add = (body: Record<string, unknown>) => call(devicesRoute.POST, { method: 'POST', path: '/api/devices', body, client });
-const list = async () => (await call(devicesRoute.GET, { path: '/api/devices', client })).body.devices as Array<Record<string, any>>;
-const exportAll = () => call(exportRoute.GET, { path: '/api/devices/export', client });
-const importBody = (body: unknown) => call(importRoute.POST, { method: 'POST', path: '/api/devices/import', body, client });
+const add = (body: Record<string, unknown>) => call(devicesRoute.POST, { method: 'POST', path: '/api/devices', body });
+const list = async () => (await call(devicesRoute.GET, { path: '/api/devices' })).body.devices as Array<Record<string, any>>;
+const exportAll = () => call(exportRoute.GET, { path: '/api/devices/export' });
+const importBody = (body: unknown) => call(importRoute.POST, { method: 'POST', path: '/api/devices/import', body });
 
 async function seed() {
   await add({ name: 'Desk', mac: 'aa:bb:cc:dd:ee:01', target: '192.168.1.10', icon: 'desktop', color: 'amber', groupName: 'Home', statusPort: 3389 });
@@ -50,7 +46,7 @@ describe('import', () => {
     await seed();
     const backup = (await exportAll()).body;
     for (const d of await list()) {
-      await call(deviceRoute.DELETE, { method: 'DELETE', path: `/api/devices/${d.id}`, params: { id: String(d.id) }, client });
+      await call(deviceRoute.DELETE, { method: 'DELETE', path: `/api/devices/${d.id}`, params: { id: String(d.id) } });
     }
     expect(await list()).toHaveLength(0);
 
@@ -122,7 +118,7 @@ describe('import', () => {
 
   it('rejects things that are not exports', async () => {
     for (const body of [{}, { devices: 'nope' }, { devices: {} }, [], 'text', { devices: [], mode: 'merge' }]) {
-      const res = await call(importRoute.POST, { method: 'POST', path: '/x', rawBody: JSON.stringify(body), client });
+      const res = await call(importRoute.POST, { method: 'POST', path: '/x', rawBody: JSON.stringify(body) });
       expect(res.status, JSON.stringify(body)).toBe(400);
     }
   });
@@ -134,7 +130,6 @@ describe('import', () => {
       method: 'POST',
       path: '/api/devices/import',
       rawBody: JSON.stringify({ devices: [], pad: 'x'.repeat(6 * 1024 * 1024) }),
-      client,
     });
     expect(huge.status).toBe(413);
   });
@@ -152,8 +147,8 @@ describe('import', () => {
 });
 
 describe('settings', () => {
-  const get = () => call(settingsRoute.GET, { path: '/api/settings', client });
-  const put = (body: unknown) => call(settingsRoute.PUT, { method: 'PUT', path: '/api/settings', body, client });
+  const get = () => call(settingsRoute.GET, { path: '/api/settings' });
+  const put = (body: unknown) => call(settingsRoute.PUT, { method: 'PUT', path: '/api/settings', body });
 
   it('starts with defaults', async () => {
     expect((await get()).body).toEqual({ settings: { defaultPort: 9, repeatCount: 3 } });

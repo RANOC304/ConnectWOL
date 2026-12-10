@@ -1,18 +1,21 @@
-# Docker Desktop (Windows / macOS) - LIMITED, read before using.
+# Bridge-network setup: Docker Desktop (Windows / macOS) AND servers on the internet (VPS, cloud VM).
 #
 #   docker compose -f docker-compose.desktop.yml up -d --build
 #
-# Docker Desktop runs containers inside a lightweight VM. `network_mode: host` there refers to the
-# VM, not to your computer, so the container cannot send a broadcast onto your real LAN. In this
-# mode ConnectWOL can still:
+# Here the container sits behind Docker's NAT, so it cannot send a *broadcast* onto a real LAN.
+# (On Docker Desktop, `network_mode: host` refers to a hidden VM, not your computer.) What it CAN do:
 #   * serve the web UI (published on port 3000),
-#   * send UNICAST packets to an address it can route to ("Another network" mode in a device's
-#     advanced options), e.g. a forwarded port on a DDNS name.
+#   * send UNICAST packets to any address it can route to: "Another network" mode, i.e. your home
+#     router's public IP / DDNS name and the UDP port forwarded to the computer. That is exactly how
+#     a phone app such as SupaWOL wakes a PC, and it works from a VPS anywhere in the world.
 # It cannot do "Same network" broadcast wake-ups. A unicast packet to a LAN IP is also unreliable,
 # because a sleeping computer does not answer ARP (see the setup guide, step 7).
 #
-# For a real home setup, run ConnectWOL on Linux (a Raspberry Pi is perfect) or run it directly
-# with Node.js on the Windows/macOS machine: `npm ci && npm run build && npm start`.
+# SECURITY: ConnectWOL has no login. If this runs on the internet (a VPS), do not publish port 3000
+# openly. Reach it over Tailscale, or put a reverse proxy with a password in front of it (README).
+#
+# For a home server that wakes computers on its own LAN, use docker-compose.yml on Linux (host
+# networking), or run ConnectWOL directly with Node.js: `npm ci && npm run build && npm start`.
 
 services:
   connectwol:

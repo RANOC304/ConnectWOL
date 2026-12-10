@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 /** Wakes several devices at once: every device of a group (`{group}`) or an explicit set (`{ids}`). */
 export const POST = defineRoute(
-  { limit: { name: 'wake-batch', limit: 12, windowMs: 60_000, by: 'session' } },
+  { limit: { name: 'wake-batch', limit: 12, windowMs: 60_000 } },
   async ({ json }) => {
     const input = await json(wakeRequestSchema);
     const rows = 'ids' in input ? deviceRowsByIds(input.ids) : deviceRowsInGroup(input.group);

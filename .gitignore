@@ -23,3 +23,7 @@ next-env.d.ts
 .DS_Store
 npm-debug.log*
 node_modules
+
+# MCP server (mcp/)
+/mcp/dist/
+/mcp/.runtime/

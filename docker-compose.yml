@@ -1,6 +1,6 @@
 # ConnectWOL on a Linux host (Raspberry Pi, NAS, mini PC...):
 #
-#   cp .env.example .env        # optional: set SETUP_TOKEN, TRUST_PROXY...
+#   cp .env.example .env        # optional: set PORT, TRUST_PROXY...
 #   docker compose up -d --build
 #   -> open http://<host-ip>:3000
 #

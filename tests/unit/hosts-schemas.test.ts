@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHostname, isHostOrIp, isIpv4, isIpv6 } from '@/lib/hosts';
+import { isHostname, isHostOrIp, isIpv4, isIpv6, isLanIpv4, isPublicIpv4 } from '@/lib/hosts';
 import { deviceCreateSchema, devicePatchSchema, fieldErrors } from '@/lib/schemas';
 
 describe('host validation', () => {
@@ -8,6 +8,22 @@ describe('host validation', () => {
     for (const bad of ['', '1.2.3', '1.2.3.4.5', '256.0.0.1', '01.2.3.4', '1.2.3.04', ' 1.2.3.4', '1.2.3.4 ', 'a.b.c.d', '1..2.3']) {
       expect(isIpv4(bad), bad).toBe(false);
     }
+  });
+
+  it('public vs private IPv4', () => {
+    for (const pub of ['88.172.71.242', '8.8.8.8', '1.1.1.1', '172.15.0.1', '172.32.0.1', '192.169.1.1', '100.63.255.255', '100.128.0.1', '223.255.255.255']) {
+      expect(isPublicIpv4(pub), pub).toBe(true);
+    }
+    for (const priv of ['10.0.0.1', '10.255.255.255', '127.0.0.1', '0.0.0.0', '172.16.0.1', '172.31.255.255', '192.168.0.1', '192.168.1.50', '169.254.1.1', '100.64.0.1', '100.100.100.100', '100.127.255.255', '224.0.0.1', '255.255.255.255']) {
+      expect(isPublicIpv4(priv), priv).toBe(false);
+    }
+    for (const notIp of ['', 'nas.lan', '999.1.1.1', '::1', '88.172.71']) expect(isPublicIpv4(notIp), notIp).toBe(false);
+  });
+
+  it('LAN-only IPv4 ranges (RFC 1918)', () => {
+    for (const lan of ['10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.1.50']) expect(isLanIpv4(lan), lan).toBe(true);
+    // VPN / CGNAT space (Tailscale), loopback, link-local and public addresses are not "LAN"
+    for (const other of ['100.64.0.1', '127.0.0.1', '169.254.1.1', '88.172.71.242', '172.32.0.1', 'nas.lan', '']) expect(isLanIpv4(other), other).toBe(false);
   });
 
   it('IPv6', () => {

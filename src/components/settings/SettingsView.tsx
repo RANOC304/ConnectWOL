@@ -243,76 +243,6 @@ function BackupCard() {
   );
 }
 
-function SecurityCard() {
-  const { api, toast, username } = useApp();
-  const router = useRouter();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-
-  async function change(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setErrors({});
-    try {
-      await api('/api/auth/password', { method: 'POST', body: { currentPassword: current, newPassword: next } });
-      setCurrent('');
-      setNext('');
-      toast('Password changed. Other devices were signed out.', 'success');
-    } catch (error) {
-      if (error instanceof ApiClientError && error.fields) setErrors(error.fields);
-      else toast(errorMessage(error), 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function signOut() {
-    try {
-      await api('/api/auth/logout', { method: 'POST' });
-    } finally {
-      router.replace('/login');
-      router.refresh();
-    }
-  }
-
-  return (
-    <section className="card" aria-labelledby="security-h">
-      <h2 id="security-h">Account & security</h2>
-      <p className="lead">
-        Signed in as <strong>{username}</strong>.
-      </p>
-      <form className="form" onSubmit={change} noValidate>
-        <div className="field">
-          <label className="field__label" htmlFor="current-password">
-            Current password
-          </label>
-          <input id="current-password" className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} aria-invalid={Boolean(errors.currentPassword)} />
-          {errors.currentPassword && <p className="field__error">{errors.currentPassword}</p>}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor="new-password">
-            New password <small>(at least {LIMITS.passwordMin} characters)</small>
-          </label>
-          <input id="new-password" className="input" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} aria-invalid={Boolean(errors.newPassword)} />
-          {errors.newPassword && <p className="field__error">{errors.newPassword}</p>}
-        </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button className="btn" type="submit" disabled={busy || !current || !next}>
-            {busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="lock" />}
-            Change password
-          </button>
-          <button className="btn btn--ghost" type="button" onClick={() => void signOut()}>
-            <Icon name="logout" />
-            Sign out
-          </button>
-        </div>
-      </form>
-    </section>
-  );
-}
-
 export function SettingsView({ settings }: { settings: SettingsDto }) {
   return (
     <div className="page">
@@ -331,7 +261,6 @@ export function SettingsView({ settings }: { settings: SettingsDto }) {
           <InstallHint />
         </section>
         <BackupCard />
-        <SecurityCard />
         <section className="card" aria-labelledby="about-h">
           <h2 id="about-h">About & privacy</h2>
           <p className="lead">What ConnectWOL stores, and what it never does.</p>

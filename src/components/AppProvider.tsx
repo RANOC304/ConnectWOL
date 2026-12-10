@@ -1,8 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { createApi, type ApiFn } from '@/lib/api-client';
+import { api, type ApiFn } from '@/lib/api-client';
 import { Icon } from './Icons';
 
 export type ToastKind = 'success' | 'error' | 'info';
@@ -14,7 +13,6 @@ interface Toast {
 }
 
 interface AppContextValue {
-  username: string;
   api: ApiFn;
   toast: (message: string, kind?: ToastKind) => void;
 }
@@ -27,17 +25,9 @@ export function useApp(): AppContextValue {
   return value;
 }
 
-export function AppProvider({ csrfToken, username, children }: { csrfToken: string; username: string; children: ReactNode }) {
-  const router = useRouter();
-  // The CSRF token only changes if the server rotates it; a stale one is repaired by the API client.
-  const [csrf, setCsrf] = useState(csrfToken);
+export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
-
-  const api = useMemo(
-    () => createApi({ getCsrf: () => csrf, setCsrf, onUnauthorized: () => router.replace('/login') }),
-    [csrf, router],
-  );
 
   const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), [setToasts]);
 
@@ -50,7 +40,7 @@ export function AppProvider({ csrfToken, username, children }: { csrfToken: stri
     [dismiss, setToasts],
   );
 
-  const value = useMemo(() => ({ username, api, toast }), [username, api, toast]);
+  const value = useMemo(() => ({ api, toast }), [toast]);
 
   return (
     <AppContext.Provider value={value}>

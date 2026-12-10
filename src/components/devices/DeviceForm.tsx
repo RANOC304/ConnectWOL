@@ -3,6 +3,7 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '@/lib/api-client';
 import { suggestColor } from '@/lib/device-view';
+import { isLanIpv4, isPublicIpv4 } from '@/lib/hosts';
 import { DEVICE_COLORS, DEVICE_ICONS, LIMITS, deviceCreateSchema, fieldErrors, type DeviceColor, type DeviceIcon, type WakeModeValue } from '@/lib/schemas';
 import type { DeviceDto, SettingsDto } from '@/lib/types';
 import { parseMac, parseSecureOn } from '@/lib/wol/mac';
@@ -192,6 +193,11 @@ function FormBody({ formId, device, settings, groups, deviceCount, onSaved }: Pr
   const m = (name: keyof FormState) => ({ id: `${formId}-${name}-msg`, error: errorFor(name) });
 
   const remote = state.wakeMode === 'remote';
+  const target = state.target.trim();
+  // The two classic mix-ups: an internet address in "Same network" mode (the packet would only be
+  // broadcast locally) and a home-network address in "Another network" mode (unreachable from outside).
+  const publicInLocal = !remote && isPublicIpv4(target);
+  const lanInRemote = remote && isLanIpv4(target);
 
   return (
     <form id={formId} className="form" onSubmit={submit} noValidate>
@@ -201,6 +207,27 @@ function FormBody({ formId, device, settings, groups, deviceCount, onSaved }: Pr
         </label>
         <input {...field('name')} className="input" value={state.name} onChange={(e) => set('name', e.target.value)} placeholder="Gaming PC" maxLength={LIMITS.nameMax} autoComplete="off" data-autofocus={device ? undefined : ''} />
         <Msg {...m('name')} />
+      </div>
+
+      <div className="field">
+        <span className="field__label" id={`${formId}-mode-label`}>
+          Where is this computer?
+        </span>
+        <div className="seg" role="radiogroup" aria-labelledby={`${formId}-mode-label`}>
+          <label>
+            <input type="radio" name={`${formId}-mode`} checked={!remote} onChange={() => set('wakeMode', 'local')} />
+            Same network
+          </label>
+          <label>
+            <input type="radio" name={`${formId}-mode`} checked={remote} onChange={() => set('wakeMode', 'remote')} />
+            Another network
+          </label>
+        </div>
+        <p className="field__hint">
+          {remote
+            ? 'Wake it over the internet, like a phone app would. ConnectWOL sends the packet straight to your home network’s public address and the UDP port you forwarded on your router.'
+            : 'ConnectWOL and the computer are on the same home network. The packet is broadcast on that network. This is the simplest setup.'}
+        </p>
       </div>
 
       <div className="field">
@@ -224,28 +251,66 @@ function FormBody({ formId, device, settings, groups, deviceCount, onSaved }: Pr
       <div className="row row--3">
         <div className="field">
           <label className="field__label" htmlFor={`${formId}-target`}>
-            {remote ? 'Public address' : 'IP address or host name'}
+            {remote ? 'Public IP or DDNS name' : 'IP address or host name'}
           </label>
           <input
             {...field('target')}
             className="input input--mono"
             value={state.target}
             onChange={(e) => set('target', e.target.value)}
-            placeholder={remote ? 'home.example.org' : '192.168.1.50'}
+            placeholder={remote ? 'myhome.example.net' : '192.168.1.50'}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
           />
-          <Msg {...m('target')} hint={remote ? 'DDNS name or public IP of the network the computer is on.' : 'Used to pick the right network and for the optional status check.'} />
+          <Msg
+            {...m('target')}
+            hint={
+              remote
+                ? 'The address of your home router on the internet. A DDNS name is best, because a public IP can change.'
+                : 'The computer’s address on your home network. Used to pick the right network and for the optional status check.'
+            }
+          />
         </div>
         <div className="field">
           <label className="field__label" htmlFor={`${formId}-port`}>
-            UDP port
+            {remote ? 'Forwarded UDP port' : 'UDP port'}
           </label>
           <input {...field('port')} className="input input--mono" value={state.port} onChange={(e) => set('port', e.target.value)} inputMode="numeric" autoComplete="off" />
-          <Msg {...m('port')} hint="Usually 9 (or 7)." />
+          <Msg {...m('port')} hint={remote ? 'The external UDP port your router forwards to the computer.' : 'Usually 9 (or 7).'} />
         </div>
       </div>
+
+      {publicInLocal && (
+        <div className="alert alert--warn" role="alert">
+          <Icon name="alert" />
+          <div style={{ display: 'grid', gap: 8 }}>
+            <span>
+              <strong>{target} is an internet address.</strong> In “Same network” mode the packet is only broadcast on your home network and is never sent to it. To wake this computer from anywhere, use “Another network”.
+            </span>
+            <span>
+              <button type="button" className="btn btn--sm" onClick={() => set('wakeMode', 'remote')}>
+                Switch to “Another network”
+              </button>
+            </span>
+          </div>
+        </div>
+      )}
+      {lanInRemote && (
+        <div className="alert alert--warn" role="alert">
+          <Icon name="alert" />
+          <div style={{ display: 'grid', gap: 8 }}>
+            <span>
+              <strong>{target} is a home-network address.</strong> It only exists inside your own network, so it cannot be reached from another network. Use your router’s public address (or a DDNS name) here, or choose “Same network” if ConnectWOL runs at home.
+            </span>
+            <span>
+              <button type="button" className="btn btn--sm btn--ghost" onClick={() => set('wakeMode', 'local')}>
+                Switch to “Same network”
+              </button>
+            </span>
+          </div>
+        </div>
+      )}
 
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="field__label" style={{ padding: 0 }}>
@@ -287,33 +352,12 @@ function FormBody({ formId, device, settings, groups, deviceCount, onSaved }: Pr
         <Msg {...m('groupName')} hint="Groups let you filter the list and wake several computers at once." />
       </div>
 
-      <details className="adv" open={Boolean(device && (device.broadcast || device.secureOn || device.statusPort || device.wakeMode === 'remote'))}>
+      <details className="adv" open={Boolean(device && (device.broadcast || device.secureOn || device.statusPort))}>
         <summary>
           Advanced options
           <Icon name="chevron-down" />
         </summary>
         <div className="adv__body">
-          <div className="field">
-            <span className="field__label" id={`${formId}-mode-label`}>
-              How to reach it
-            </span>
-            <div className="seg" role="radiogroup" aria-labelledby={`${formId}-mode-label`}>
-              <label>
-                <input type="radio" name={`${formId}-mode`} checked={state.wakeMode === 'local'} onChange={() => set('wakeMode', 'local')} />
-                Same network
-              </label>
-              <label>
-                <input type="radio" name={`${formId}-mode`} checked={state.wakeMode === 'remote'} onChange={() => set('wakeMode', 'remote')} />
-                Another network
-              </label>
-            </div>
-            <p className="field__hint">
-              {remote
-                ? 'Sends the packet directly to the address above (unicast). Use it for a computer on a different network, reached through a forwarded UDP port or a VPN route.'
-                : 'Broadcasts on the local network of the machine running ConnectWOL. This is what most setups need.'}
-            </p>
-          </div>
-
           {!remote && (
             <div className="field">
               <label className="field__label" htmlFor={`${formId}-broadcast`}>
@@ -344,7 +388,14 @@ function FormBody({ formId, device, settings, groups, deviceCount, onSaved }: Pr
                 </option>
               ))}
             </datalist>
-            <Msg {...m('statusPort')} hint="A TCP port that is open while the computer runs (3389 for Remote Desktop, 22 for SSH…). ConnectWOL tries to connect to it to show whether the computer seems online. Best effort only." />
+            <Msg
+              {...m('statusPort')}
+              hint={
+                remote
+                  ? 'A TCP port that is open while the computer runs. In “Another network” mode ConnectWOL connects to it through your public address, so that TCP port must also be forwarded on your router. Best effort only.'
+                  : 'A TCP port that is open while the computer runs (3389 for Remote Desktop, 22 for SSH…). ConnectWOL tries to connect to it to show whether the computer seems online. Best effort only.'
+              }
+            />
           </div>
         </div>
       </details>

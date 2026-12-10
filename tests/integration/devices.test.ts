@@ -3,23 +3,19 @@ import * as devicesRoute from '@/app/api/devices/route';
 import * as deviceRoute from '@/app/api/devices/[id]/route';
 import * as duplicateRoute from '@/app/api/devices/[id]/duplicate/route';
 import * as reorderRoute from '@/app/api/devices/reorder/route';
-import { call, resetApp, signedInClient, type Client } from '../helpers';
+import { call, resetApp } from '../helpers';
 
-let client: Client;
-beforeEach(async () => {
-  resetApp();
-  client = await signedInClient();
-});
+beforeEach(() => resetApp());
 
-const create = (body: unknown) => call(devicesRoute.POST, { method: 'POST', path: '/api/devices', body, client });
-const list = async () => (await call(devicesRoute.GET, { path: '/api/devices', client })).body.devices as Array<Record<string, any>>;
-const get = (id: number | string) => call(deviceRoute.GET, { path: `/api/devices/${id}`, params: { id: String(id) }, client });
+const create = (body: unknown) => call(devicesRoute.POST, { method: 'POST', path: '/api/devices', body });
+const list = async () => (await call(devicesRoute.GET, { path: '/api/devices' })).body.devices as Array<Record<string, any>>;
+const get = (id: number | string) => call(deviceRoute.GET, { path: `/api/devices/${id}`, params: { id: String(id) } });
 const patch = (id: number | string, body: unknown) =>
-  call(deviceRoute.PATCH, { method: 'PATCH', path: `/api/devices/${id}`, params: { id: String(id) }, body, client });
-const remove = (id: number | string) => call(deviceRoute.DELETE, { method: 'DELETE', path: `/api/devices/${id}`, params: { id: String(id) }, client });
+  call(deviceRoute.PATCH, { method: 'PATCH', path: `/api/devices/${id}`, params: { id: String(id) }, body });
+const remove = (id: number | string) => call(deviceRoute.DELETE, { method: 'DELETE', path: `/api/devices/${id}`, params: { id: String(id) } });
 const duplicate = (id: number) =>
-  call(duplicateRoute.POST, { method: 'POST', path: `/api/devices/${id}/duplicate`, params: { id: String(id) }, client });
-const reorder = (ids: number[]) => call(reorderRoute.POST, { method: 'POST', path: '/api/devices/reorder', body: { ids }, client });
+  call(duplicateRoute.POST, { method: 'POST', path: `/api/devices/${id}/duplicate`, params: { id: String(id) } });
+const reorder = (ids: number[]) => call(reorderRoute.POST, { method: 'POST', path: '/api/devices/reorder', body: { ids } });
 
 const minimal = { name: 'Gaming PC', mac: 'aa-bb-cc-dd-ee-ff', target: '192.168.1.50' };
 
@@ -80,7 +76,7 @@ describe('create', () => {
   });
 
   it('uses the configured default port when none is given', async () => {
-    await call((await import('@/app/api/settings/route')).PUT, { method: 'PUT', path: '/api/settings', body: { defaultPort: 7 }, client });
+    await call((await import('@/app/api/settings/route')).PUT, { method: 'PUT', path: '/api/settings', body: { defaultPort: 7 } });
     const res = await create(minimal);
     expect(res.body.device.port).toBe(7);
   });
@@ -132,7 +128,7 @@ describe('create', () => {
 
   it('rejects non-object bodies', async () => {
     for (const body of [null, 'text', 42, []]) {
-      const res = await call(devicesRoute.POST, { method: 'POST', path: '/api/devices', rawBody: JSON.stringify(body), client });
+      const res = await call(devicesRoute.POST, { method: 'POST', path: '/api/devices', rawBody: JSON.stringify(body) });
       expect(res.status).toBe(400);
     }
   });
@@ -253,7 +249,7 @@ describe('duplicate and reorder', () => {
     expect((await reorder([device.id, 9999])).status).toBe(400);
     expect((await reorder([device.id, device.id])).status).toBe(400);
     expect((await reorder([])).status).toBe(400);
-    expect((await call(reorderRoute.POST, { method: 'POST', path: '/x', body: { ids: ['a'] }, client })).status).toBe(400);
+    expect((await call(reorderRoute.POST, { method: 'POST', path: '/x', body: { ids: ['a'] } })).status).toBe(400);
   });
 
   it('new devices go to the end after reordering and deleting', async () => {

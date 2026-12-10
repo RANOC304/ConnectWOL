@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  * nothing here can know whether the computer actually woke up.
  */
 export const POST = defineRoute<{ id: string }>(
-  { limit: { name: 'wake', limit: 60, windowMs: 60_000, by: 'session' } },
+  { limit: { name: 'wake', limit: 60, windowMs: 60_000 } },
   async ({ params }) => {
     const row = getDeviceRow(parseId(params.id));
     if (!row) throw notFound('Device not found.');

@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { isPublicIpv4 } from '@/lib/hosts';
 import { LIMITED_BROADCAST, inSubnet, isValidIpv4, type Ipv4Interface } from './network';
 
 export type WakeMode = 'local' | 'remote';
@@ -122,9 +123,11 @@ export async function planWake(input: PlanInput, deps: PlanDeps): Promise<WakePl
   } else if (interfaces.length > 0) {
     for (const iface of interfaces) attempts.push(...viaInterface(iface));
     notes.push(
-      targetIp
-        ? `${targetIp} is not on a network this host is attached to; broadcast on every interface instead.`
-        : 'Could not place the target in a local network; broadcast on every interface instead.',
+      targetIp && isPublicIpv4(targetIp)
+        ? `${targetIp} is a public internet address, but this computer is set to "Same network", so the packet was only broadcast on the local network and never sent to that address. To wake it over the internet, edit the computer and choose "Another network".`
+        : targetIp
+          ? `${targetIp} is not on a network this host is attached to; broadcast on every interface instead.`
+          : 'Could not place the target in a local network; broadcast on every interface instead.',
     );
   } else {
     attempts.push({ to: LIMITED_BROADCAST, family: 4 });

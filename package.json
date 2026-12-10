@@ -8,10 +8,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev",
-    "dev:webpack": "next dev --webpack",
-    "build": "next build",
-    "build:webpack": "next build --webpack",
+    "dev": "next dev --webpack",
+    "dev:turbo": "next dev",
+    "build": "next build --webpack",
+    "build:turbo": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -21,7 +21,6 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
-    "@node-rs/argon2": "2.2.1",
     "better-sqlite3": "13.0.3",
     "drizzle-orm": "0.45.3",
     "next": "16.4.6",

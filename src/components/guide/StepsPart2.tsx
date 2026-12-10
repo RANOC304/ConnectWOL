@@ -183,6 +183,10 @@ export function Step7() {
           A magic packet is a local-network broadcast, and routers do not let it in from the internet. So the cleanest design is: <strong>reach the ConnectWOL server (which lives on your home network) securely, and let <em>it</em> send the packet locally</strong>. Nothing
           has to be opened to the internet for waking.
         </p>
+        <p>
+          A phone app such as SupaWOL works differently: it sends the packet <em>from the phone</em> straight to your home’s public address and a UDP port your router forwards to the computer. A web page cannot send UDP, so ConnectWOL can do the same from its server:
+          see <strong>“Another network”</strong> in the advanced section below.
+        </p>
         <VpnPath />
       </section>
 
@@ -206,7 +210,7 @@ export function Step7() {
                   <CodeBlock label="Terminal on the ConnectWOL server" code={'curl -fsSL https://tailscale.com/install.sh | sh\nsudo tailscale up\nsudo tailscale serve --bg 3000   # HTTPS on your tailnet name'} />
                   <Callout kind="note">
                     Tailscale uses its own coordination service to introduce your devices to each other (your traffic is still end-to-end encrypted). If you want nothing third-party at all, use plain WireGuard. With <code>tailscale serve</code>, set{' '}
-                    <code>TRUST_PROXY=true</code> for the ConnectWOL server so cookies are marked Secure.
+                    <code>TRUST_PROXY=true</code> for the ConnectWOL server so it sees each client’s real address.
                   </Callout>
                 </>
               ),
@@ -229,28 +233,61 @@ export function Step7() {
       </section>
 
       <section>
-        <h2>Option B: HTTPS through a reverse proxy</h2>
-        <p>
-          If you want to open ConnectWOL from any browser without a VPN, put it behind a reverse proxy with a real certificate. The app has its own login, CSRF protection and rate limiting, but it is still a public door to a control panel, so choose a long password
-          and consider adding an allow-list or an extra layer such as a VPN-only hostname.
-        </p>
+        <h2>Option B: HTTPS through a reverse proxy (needs a password at the proxy)</h2>
+        <Callout kind="warn" title="ConnectWOL has no login of its own">
+          Anyone who can open its address can wake your computers. Behind a public address that is not acceptable, so the reverse proxy in front of it must ask for a password (or a client certificate). If you do not want to manage that, use Option A.
+        </Callout>
+        <p>With Caddy, a few lines give you HTTPS (certificates are automatic) and a username and password:</p>
         <CodeBlock
           label="Caddyfile"
-          code={'wol.example.com {\n\treverse_proxy 127.0.0.1:3000\n}\n# Caddy fetches and renews the HTTPS certificate automatically.'}
+          code={'wol.example.com {\n\tbasic_auth {\n\t\t# make the hash with:  caddy hash-password\n\t\tyourname $2a$14$REPLACE_WITH_THE_GENERATED_HASH\n\t}\n\treverse_proxy 127.0.0.1:3000\n}'}
         />
-        <Callout kind="warn" title="Tell ConnectWOL it is behind a proxy">
-          Set <code>TRUST_PROXY=true</code> only when a proxy you control sits in front. It makes the app trust <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code> and <code>X-Forwarded-Host</code> (rate limiting per client, Secure cookies, origin
-          checks). Never set it when the app is reachable directly.
+        <Callout kind="note" title="Tell ConnectWOL it is behind a proxy">
+          Set <code>TRUST_PROXY=true</code> only when a proxy you control sits in front. It makes the app trust <code>X-Forwarded-For</code> and <code>X-Forwarded-Host</code> (rate limiting per client, origin checks). Never set it when the app is reachable directly.
         </Callout>
       </section>
 
       <section>
-        <h2>Advanced: waking without a VPN</h2>
+        <h2>SupaWOL-style: wake over the internet (“Another network”)</h2>
         <p>
-          You can also send a packet to your home network’s public address, for example from ConnectWOL running somewhere else. This works, but it opens a UDP port to the internet and has a gotcha with sleeping computers. Read all of it before you try.
+          Instead of reaching a server at home, ConnectWOL sends the packet to your home’s <strong>public address and a forwarded UDP port</strong>, just like a phone app. The server doing the sending can be anywhere. This opens a UDP port on your router and has a gotcha
+          with sleeping computers, so read all of it before you try.
         </p>
         <Accordion
           items={[
+            {
+              id: 'where',
+              title: 'Where does ConnectWOL run, if I am away from home?',
+              body: (
+                <>
+                  <p>
+                    The packet is sent by the <strong>ConnectWOL server</strong>, not by your phone’s browser, so that server must be reachable from wherever you are. In “Another network” mode it does not have to be on your home network. It only needs outbound internet:
+                    a small VPS, a cloud VM, or any always-on machine you control, running ConnectWOL as a normal server (the Docker or Node.js install from the README).
+                  </p>
+                  <Callout kind="warn" title="ConnectWOL has no login of its own">
+                    A copy that anyone on the internet can open is a button that wakes your computer, and it shows your public address. Keep it private: reach it over Tailscale (nothing public at all), or put a reverse proxy with a password in front of it (Option B above).
+                  </Callout>
+                  <p>
+                    Add the computer with <strong>Where is this computer? → Another network</strong>, your router’s public IP or DDNS name as the address, and the <em>external</em> UDP port you forwarded as the port.
+                  </p>
+                </>
+              ),
+            },
+            {
+              id: 'test',
+              title: 'Test it from outside, not from your living room',
+              body: (
+                <>
+                  <p>
+                    From inside your home, a packet addressed to your own public IP often never makes it back in, because many routers do not support <strong>NAT loopback</strong> (also called hairpin NAT). A failed “Another network” test at home therefore proves little. And a
+                    “Same network” test at home proves nothing about the remote path.
+                  </p>
+                  <p>
+                    The honest test: put the machine that runs ConnectWOL on your phone’s hotspot (or run it on a VPS), put the computer to sleep, and wake it from there.
+                  </p>
+                </>
+              ),
+            },
             {
               id: 'forward',
               title: 'Port forwarding',
@@ -298,7 +335,7 @@ export function Step7() {
                     Home IP addresses change. A <strong>DDNS</strong> service gives you a name such as <code>myhome.example.net</code> that always points at your current address, updated by your router or a small client. Most routers have DDNS built in.
                   </p>
                   <p>
-                    In ConnectWOL, edit the computer, open <strong>Advanced options → How to reach it → Another network</strong>, enter the DDNS name as the address and the <em>external</em> forwarded port (for example 40009). The server resolves the name each time
+                    In ConnectWOL, edit the computer, choose <strong>Where is this computer? → Another network</strong>, enter the DDNS name as the address and the <em>external</em> forwarded port (for example 40009). The server resolves the name each time
                     and sends the packet straight to it.
                   </p>
                 </>
@@ -319,7 +356,7 @@ export function Step7() {
       </section>
 
       <Callout kind="tip" title="You’re done">
-        Install ConnectWOL on your phone’s home screen from <Link href="/settings">Settings</Link>, add each computer once, and wake them from anywhere your VPN reaches.
+        Install ConnectWOL on your phone’s home screen from <Link href="/settings">Settings</Link>, add each computer once, and wake them from anywhere that can reach your ConnectWOL server.
       </Callout>
     </div>
   );

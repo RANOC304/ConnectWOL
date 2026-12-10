@@ -22,10 +22,12 @@ const csp = [
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // `next dev` would otherwise write its own instructions into AGENTS.md at the project root.
+  agentRules: false,
   poweredByHeader: false,
   reactStrictMode: true,
   // Native modules must be loaded with plain require() rather than bundled.
-  serverExternalPackages: ['better-sqlite3', '@node-rs/argon2'],
+  serverExternalPackages: ['better-sqlite3'],
   // SQL migrations are read from disk at start-up; make sure the standalone trace ships them.
   outputFileTracingIncludes: {
     '/*': ['./drizzle/**/*'],
